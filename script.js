@@ -55,11 +55,27 @@ const scr=[["cat electronics.sig",[c(B,"  .-.       .-.       .-.\n /   \\     /
   }
 
   // The CV page shows the PDF itself, so replacing the PDF in the repo is all it takes to update it
-  let cvOpened = false;
+  let cvReady = null, cvPlay = 0;
+  const cvFrame = one(".cv .frame");
+  // A terminal opens the file: it types the command, then fills the bar while the PDF is getting ready
+  const playOpening = () => new Promise((done) => {
+    const me = ++cvPlay, load = one(".opening"), cmd = one(".opening .cmd"), bar = one(".opening u"), find = one(".opening .find"), text = "open cv.pdf", from = performance.now(); let ready = false;
+    load.hidden = false; cvReady.finally(() => { ready = true; });
+    const step = (now) => {
+      if (me !== cvPlay) return; const t = now - from, full = Math.min(1, Math.max(0, t - 900) / 1300), p = ready ? full : Math.min(.9, full);
+      cmd.textContent = text.slice(0, Math.floor(t / 70)); bar.style.width = `${Math.round((1 - (1 - p) ** 2) * 100)}%`; find.textContent = t < 900 ? "\u00a0" : p < 1 ? "finding the good parts..." : "here you go";
+      if (p < 1 || t < 2550) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
   const openCv = async () => {
-    if (cvOpened) return; cvOpened = true;
-    const sheet = one('.sheet[data-id="cv"]'), note = one(".cvnote"), box = one(".cv .pages"), zoom = one(".zoom"), file = one(".cvbar a[download]").getAttribute("href");
-    try {
+    const note = one(".cvnote"); note.classList.remove("show"); note.textContent = "Opening my CV"; cvFrame.classList.add("wait");
+    cvReady ??= loadCv();
+    try { await Promise.all([cvReady, playOpening()]); one(".opening").hidden = true; note.textContent = ""; cvFrame.classList.remove("wait"); }
+    catch (e) { console.warn(e); cvReady = null; cvPlay++; one(".cv .pages").replaceChildren(); one(".opening").hidden = true; note.classList.add("show"); note.textContent = "The CV couldn't be shown here. Please use the Keep a copy button above."; }
+  };
+  const loadCv = async () => {
+      const box = one(".cv .pages"), file = one(".cvbar a[download]").getAttribute("href");
       const lib = await import(new URL("pdfjs/pdf.js", document.baseURI)); lib.GlobalWorkerOptions.workerSrc = new URL("pdfjs/pdf.worker.js", document.baseURI).href;
       const got = await fetch(file, { cache: "no-cache" }); if (!got.ok) throw new Error(`CV file: ${got.status}`);
       const pdf = await lib.getDocument({ data: await got.arrayBuffer(), isEvalSupported: false }).promise;
@@ -74,11 +90,8 @@ const scr=[["cat electronics.sig",[c(B,"  .-.       .-.       .-.\n /   \\     /
         // Web and email addresses become links even if the PDF has them as plain text
         all("span", text).forEach((s) => { const t = s.textContent.trim(), url = /^https?:\/\/\S+$/.test(t) ? t : /^[^\s@]+@[^\s@]+\.[a-z]+$/i.test(t) ? `mailto:${t}` : ""; if (url) { const l = document.createElement("a"); l.href = url; l.target = "_blank"; l.rel = "noopener"; l.textContent = s.textContent; s.replaceChildren(l); } });
         (await page.getAnnotations()).filter((a) => a.url).forEach((a) => { const [x1, y1, x2, y2] = v.convertToViewportRectangle(a.rect), l = document.createElement("a"); l.href = a.url; l.target = "_blank"; l.rel = "noopener"; l.setAttribute("aria-label", a.url.replace("mailto:", "Email ")); l.style.cssText = `left:${Math.min(x1, x2) / v.width * 100}%;top:${Math.min(y1, y2) / v.height * 100}%;width:${Math.abs(x2 - x1) / v.width * 100}%;height:${Math.abs(y2 - y1) / v.height * 100}%`; div.append(l); });
-        note.hidden = true;
       }
-      new ResizeObserver(fit).observe(box); zoom.hidden = false;
-      zoom.addEventListener("click", () => { const on = box.classList.toggle("close-up"); zoom.textContent = on ? "Fit to screen" : "Zoom in"; fit(); });
-    } catch (e) { console.warn(e); cvOpened = false; box.replaceChildren(); note.hidden = false; note.textContent = "The CV couldn't be shown here. Please use the download button above."; }
+      new ResizeObserver(fit).observe(box); fit();
   };
 
   // Project stories and the CV open over the page, each with its own address such as #llm-serving
@@ -90,12 +103,12 @@ const scr=[["cat electronics.sig",[c(B,"  .-.       .-.       .-.\n /   \\     /
       if (open && !was) back = document.activeElement;
       sheets.forEach((s) => { s.hidden = s !== open; }); document.documentElement.classList.toggle("locked", !!open);
       all("body > .nav, body > .foot, .page").forEach((e) => { e.inert = !!open; });
-      if (open) { if (id === "cv") openCv(); open.scrollTop = 0; one(`.sheet[data-id="${id}"] .shut`).focus({ preventScroll: true }); }
+      if (open) { if (id === "cv") openCv(); open.scrollTop = 0; open.tabIndex = -1; (id === "cv" ? open : open.querySelector(".shut")).focus({ preventScroll: true }); }
       else if (was) { if (back && back.focus) back.focus({ preventScroll: true }); if (id) document.getElementById(id)?.scrollIntoView(); }
     };
     addEventListener("hashchange", route); route();
     const shut = () => { const y = scrollY; history.replaceState(null, "", "#work"); route.call(); scrollTo({ top: y, behavior: "instant" }); };
-    all(".shut").forEach((b) => b.addEventListener("click", shut)); addEventListener("keydown", (e) => { if (e.key === "Escape" && sheets.some((s) => !s.hidden)) shut(); });
+    all(".shut").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); shut(); if (b.matches(".home")) scrollTo({ top: 0, behavior: "instant" }); })); addEventListener("keydown", (e) => { if (e.key === "Escape" && sheets.some((s) => !s.hidden)) shut(); });
   }
 
   // Project pages: light up the steps of a request, one after another
