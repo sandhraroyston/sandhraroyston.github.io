@@ -10,7 +10,7 @@
 const scr=[["cat electronics.sig",[c(B,"  .-.       .-.       .-.\n /   \\     /   \\     /   \\\n/     \\   /     \\   /     \\\n       `-'       `-'"),"",c(B,"  __    __    __    __\n_|  |__|  |__|  |__|  |__"),"",c(S,"analog in, digital out")]],
 ["python manage.py runserver",[c(S,"Starting development server..."),"",`${c(Y,"GET ")} /orders/     ${c(G,"200")}`,`${c(Y,"POST")} /orders/     ${c(G,"201")}`,`${c(Y,"GET ")} /orders/42/  ${c(G,"200")}`,"",c(S,"works on my machine")]],
 ["kubectl get pods",[c(S,"NAME      READY   STATUS"),`web       1/1     ${c(G,"Running")}`,`api       1/1     ${c(G,"Running")}`,`worker    0/1     ${c(P,"CrashLoopBackOff")}`,"",c(S,"# more memory, then try again"),`worker    1/1     ${c(G,"Running")}`]],
-["vllm serve llama-3.1-8b",[c(S,"Loading model..."),c(G,"Ready"),"",`${c(B,"you")}    why did my pod crash?`,`${c(G,"model")}  It needed more memory than`,"       its limit allowed.","",c(S,"# still learning")]]];
+["vllm serve llama-3.1-8b",[c(S,"Loading model..."),c(G,"Ready"),"",`${c(B,"you")}    what can I cook with eggs`,"       and rice?",`${c(G,"model")}  Egg fried rice. It takes`,"       about ten minutes.","",c(S,"# still learning")]]];
     const HOLD=4200,list=one(".steps"),phone=matchMedia("(max-width: 619px)"),names=["Terminal","Desk"],drawing=one(".desk").innerHTML;
     const words="I'm learning to run AI models".split(" "),PASS=1250,REST=2600,ease=(x)=>x<0?0:x>1?1:x*x*(3-2*x);
     // A small neural network: every time a signal crosses it, it writes the next word
@@ -25,7 +25,7 @@ const scr=[["cat electronics.sig",[c(B,"  .-.       .-.       .-.\n /   \\     /
         const l=Math.floor(front);sparks.forEach((s,i)=>{if(done||l>3){s.setAttribute("opacity",0);return}const A=picks[w][l],B=picks[w][l+1],a=A[i%A.length],b=B[(i+(i>>1))%B.length],f=ease(front-l);s.setAttribute("opacity",1);s.setAttribute("cx",a.x+(b.x-a.x)*f);s.setAttribute("cy",a.y+(b.y-a.y)*f)});
         let end=spots[0].x-12;spots.forEach((s,i)=>{const f=done||i<w?1:i>w?0:ease((u-.7)/.28),o=picks[i][4][0];s.t.setAttribute("opacity",f&&Math.min(1,f*2));s.t.setAttribute("x",o.x-s.w/2+(s.x-o.x+s.w/2)*f);s.t.setAttribute("y",o.y+(77-o.y)*f);if(f>.6)end=s.x+s.w});
         cur.setAttribute("x",end+6);cur.setAttribute("opacity",done&&!still&&Math.floor(t/450)%2?0:1)}};
-    // One picture. chapters: the ones it can show (all four beside the text, or just one on a phone)
+    // The picture. It can show all four chapters
     const picture=(box,only)=>{let kind=0,now=only??0,at=0,key="",net=null;
       const build=()=>{key="";at=0;if(kind===0)box.innerHTML='<div class="term"></div>';else{box.innerHTML=drawing.replace(/osc/g,"osc"+(only??""));if(only!=null)all(".sc",box).forEach((s,i)=>{if(i!==only)s.remove()});net=all(".net",box)[0]&&network(all(".net",box)[0])}show()};
       const show=()=>{if(kind===1)all(".sc",box).forEach((s,i)=>s.classList.toggle("on",only!=null||i===now));draw()};
@@ -35,11 +35,10 @@ const scr=[["cat electronics.sig",[c(B,"  .-.       .-.       .-.\n /   \\     /
       return{box,to:(i)=>{if(i===now)return;now=i;at=0;show()},use:(k)=>{kind=k;build()},step:(dt)=>{if(box.seen){at+=dt;draw()}}}};
     const eye=new IntersectionObserver((es)=>es.forEach((e)=>{e.target.seen=e.isIntersecting}),{threshold:.35});
     const main=picture(one(".view"));let pics=[main],kind=0;eye.observe(main.box);one(".desk").remove();
-    steps.forEach((s,i)=>{const b=document.createElement("div");b.className="mini";b.setAttribute("aria-hidden","true");s.prepend(b);pics.push(picture(b,i));eye.observe(b)});
     const choose=(k)=>{kind=(k+names.length)%names.length;pics.forEach((p)=>p.use(kind));scene.classList.toggle("light",kind===1);list.classList.toggle("light",kind===1);return names[kind]};
     const space=()=>{const h=scene.offsetHeight;list.style.paddingBlock=phone.matches?"":`${Math.max(0,(h-steps[0].offsetHeight)/2)}px ${Math.max(0,(h-steps[3].offsetHeight)/2)}px`};
-    // Beside the text, the picture changes when a chapter reaches its middle
-    const follow=()=>{if(phone.matches)return;const r=scene.getBoundingClientRect(),y=r.top+r.height/2+16;let i=0;steps.forEach((s,k)=>{if(s.getBoundingClientRect().top<=y)i=k});steps.forEach((s,k)=>s.classList.toggle("now",k===i));main.to(i)};
+    // The picture changes when a chapter reaches its middle. On a phone the picture stays above the text
+    const follow=()=>{const r=scene.getBoundingClientRect(),y=phone.matches?r.bottom+(innerHeight-r.bottom)*.3:r.top+r.height/2+16;let i=0;steps.forEach((s,k)=>{if(s.getBoundingClientRect().top<=y)i=k});steps.forEach((s,k)=>s.classList.toggle("now",k===i));main.to(i)};
     new ResizeObserver(()=>{space();follow()}).observe(list.parentElement);addEventListener("scroll",follow,{passive:true});
     let last=performance.now();const tick=(t)=>{const dt=Math.min(50,t-last);last=t;pics.forEach((p)=>p.step(dt));requestAnimationFrame(tick)};
     choose(document.documentElement.dataset.animation === "terminal" ? 0 : 1);space();follow();if(!still)requestAnimationFrame(tick);
