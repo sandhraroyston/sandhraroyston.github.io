@@ -54,6 +54,33 @@ const scr=[["cat electronics.sig",[c(B,"  .-.       .-.       .-.\n /   \\     /
     addEventListener("scroll", paint, { passive: true }); addEventListener("resize", place); new ResizeObserver(place).observe(document.body); place();
   }
 
+  // The CV page shows the PDF itself, so replacing the PDF in the repo is all it takes to update it
+  let cvOpened = false;
+  const openCv = async () => {
+    if (cvOpened) return; cvOpened = true;
+    const sheet = one('.sheet[data-id="cv"]'), note = one(".cvnote"), box = one(".cv .pages"), zoom = one(".zoom"), file = one(".cvbar a[download]").getAttribute("href");
+    try {
+      const lib = await import(new URL("pdfjs/pdf.js", document.baseURI)); lib.GlobalWorkerOptions.workerSrc = new URL("pdfjs/pdf.worker.js", document.baseURI).href;
+      const got = await fetch(file, { cache: "no-cache" }); if (!got.ok) throw new Error(`CV file: ${got.status}`);
+      const pdf = await lib.getDocument({ data: await got.arrayBuffer(), isEvalSupported: false }).promise;
+      const fit = () => all(".sheet-page", box).forEach((p) => p.style.setProperty("--scale-factor", p.clientWidth / p.dataset.w));
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n), v = page.getViewport({ scale: 1 }), div = document.createElement("div"), canvas = document.createElement("canvas"), text = document.createElement("div");
+        div.className = "sheet-page"; div.dataset.w = v.width; div.style.aspectRatio = `${v.width} / ${v.height}`; text.className = "textLayer"; canvas.setAttribute("aria-hidden", "true"); div.append(canvas, text); box.append(div); fit();
+        // Sharp enough for zooming in on a phone
+        const big = page.getViewport({ scale: Math.min(2400, Math.max(1500, box.clientWidth * devicePixelRatio * 1.5)) / v.width }); canvas.width = big.width; canvas.height = big.height;
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport: big }).promise;
+        await new lib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: v }).render();
+        // Web and email addresses become links even if the PDF has them as plain text
+        all("span", text).forEach((s) => { const t = s.textContent.trim(), url = /^https?:\/\/\S+$/.test(t) ? t : /^[^\s@]+@[^\s@]+\.[a-z]+$/i.test(t) ? `mailto:${t}` : ""; if (url) { const l = document.createElement("a"); l.href = url; l.target = "_blank"; l.rel = "noopener"; l.textContent = s.textContent; s.replaceChildren(l); } });
+        (await page.getAnnotations()).filter((a) => a.url).forEach((a) => { const [x1, y1, x2, y2] = v.convertToViewportRectangle(a.rect), l = document.createElement("a"); l.href = a.url; l.target = "_blank"; l.rel = "noopener"; l.setAttribute("aria-label", a.url.replace("mailto:", "Email ")); l.style.cssText = `left:${Math.min(x1, x2) / v.width * 100}%;top:${Math.min(y1, y2) / v.height * 100}%;width:${Math.abs(x2 - x1) / v.width * 100}%;height:${Math.abs(y2 - y1) / v.height * 100}%`; div.append(l); });
+        note.hidden = true;
+      }
+      new ResizeObserver(fit).observe(box); zoom.hidden = false;
+      zoom.addEventListener("click", () => { const on = box.classList.toggle("close-up"); zoom.textContent = on ? "Fit to screen" : "Zoom in"; fit(); });
+    } catch (e) { console.warn(e); cvOpened = false; box.replaceChildren(); note.hidden = false; note.textContent = "The CV couldn't be shown here. Please use the download button above."; }
+  };
+
   // Project stories and the CV open over the page, each with its own address such as #llm-serving
   const sheets = all(".sheet");
   if (sheets.length) {
@@ -63,7 +90,7 @@ const scr=[["cat electronics.sig",[c(B,"  .-.       .-.       .-.\n /   \\     /
       if (open && !was) back = document.activeElement;
       sheets.forEach((s) => { s.hidden = s !== open; }); document.documentElement.classList.toggle("locked", !!open);
       all("body > .nav, body > .foot, .page").forEach((e) => { e.inert = !!open; });
-      if (open) { open.scrollTop = 0; one(`.sheet[data-id="${id}"] .shut`).focus({ preventScroll: true }); }
+      if (open) { if (id === "cv") openCv(); open.scrollTop = 0; one(`.sheet[data-id="${id}"] .shut`).focus({ preventScroll: true }); }
       else if (was) { if (back && back.focus) back.focus({ preventScroll: true }); if (id) document.getElementById(id)?.scrollIntoView(); }
     };
     addEventListener("hashchange", route); route();

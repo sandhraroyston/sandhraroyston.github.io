@@ -110,11 +110,9 @@ code, .run q { font-family: var(--mono); font-size: 14px; line-height: 1.6; over
 .next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 32px; margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--line); font-weight: 600; }
 
 /* CV */
-.cv { max-width: 780px; padding: 35px 0 64px; } .cvbar { background: var(--sand); padding: 18px 0; } .cvbar .wrap { max-width: 780px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-.cv h1 { font-size: 32.5px; } .cv .role { font-size: 17.5px; color: var(--accent); font-weight: 600; } .cv .contact { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 15px; }
-.cv h2 { font-size: 18.5px; margin: 26px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); } .cv p, .cv li, .cv dd, .cv dt { font-size: 15px; line-height: 1.55; }
-.cv dl div { display: grid; grid-template-columns: 225px minmax(0, 1fr); gap: 2px 16px; padding: 3px 0; } .cv dt { font-weight: 650; }
-.cv .job { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 19px; } .cv .job span { color: var(--soft); } .cv ul { margin-top: 10px; } .cv li { padding-left: 18px; position: relative; } .cv li + li { margin-top: 5px; } .cv li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.cvbar { background: var(--sand); padding: 14px 0; } .cvbar .wrap { max-width: 900px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .sheet .cvbar .wrap { width: min(900px, 100% - 44px); } .cvbar span { flex: 1; white-space: nowrap; }
+.sheet .cv { width: min(900px, 100% - 44px); max-width: none; padding: 24px 0 64px; } .cv .pages { overflow-x: auto; } .sheet-page { position: relative; width: 100%; background: #fff; margin-bottom: 16px; border-radius: 4px; overflow: hidden; } .close-up .sheet-page { width: 200%; } .sheet-page canvas { display: block; width: 100%; height: 100%; } .sheet-page > a { position: absolute; z-index: 2; border-radius: 2px; } .sheet-page > a:hover { background: rgba(40, 110, 220, .14); }
+.textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; text-size-adjust: none; -webkit-text-size-adjust: none; transform-origin: 0 0; } .textLayer span, .textLayer br { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; } .textLayer a { color: inherit; text-decoration: none; } .textLayer a:hover { color: transparent; background: rgba(40, 110, 220, .14); } .textLayer ::selection { background: rgba(40, 110, 220, .3); color: transparent; }
 
 @keyframes slide { to { transform: translateX(-80px); } } @keyframes blink { 50% { opacity: .25; } } @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } } @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -125,7 +123,7 @@ code, .run q { font-family: var(--mono); font-size: 14px; line-height: 1.6; over
   .work { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
   .kit > div, .aws { grid-template-columns: minmax(0, 1fr); } .kit p { padding: 0; }
   .flow { grid-template-columns: minmax(0, 1fr); gap: 0; } .flow li { padding: 0 0 18px 30px; } .flow li:last-child { padding-bottom: 0; } .flow li:not(:last-child)::after { top: 28px; bottom: 0; left: 10px; right: auto; width: 2px; height: auto; }
-  .parts div, .run > li, .cv dl div { grid-template-columns: minmax(0, 1fr); }
+  .parts div, .run > li { grid-template-columns: minmax(0, 1fr); }
 }
 /* Phones: one column, the links move into the intro, and each chapter carries its own picture */
 @media (max-width: 619px) {
@@ -142,7 +140,6 @@ code, .run q { font-family: var(--mono); font-size: 14px; line-height: 1.6; over
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } .bad { display: none; } }
 @media print { :root { --bg: #fff !important; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body:has(.sheet:not([hidden])) .page, .shutbar { display: none !important; } .sheet { position: static; overflow: visible; } @page { size: A4; margin: 13mm 15mm; } .nav, .cvbar, .foot, .skip { display: none !important; } body { font-size: 10pt; } .cv { max-width: none; width: 100%; padding: 0; }
-  .cv h1 { font-size: 23pt; } .cv .role { font-size: 13pt; } .cv .contact { font-size: 9.5pt; } .cv h2 { font-size: 12.5pt; margin: 12pt 0 5pt; padding-bottom: 2pt; break-after: avoid; } .cv p, .cv li, .cv dd, .cv dt { font-size: 9.8pt; line-height: 1.42; } .cv dl div { grid-template-columns: 145pt minmax(0, 1fr); padding: 1pt 0; } .cv li { break-inside: avoid; } .cv li + li { margin-top: 2.5pt; } .cv li::before { top: 5pt; width: 3pt; height: 3pt; }
 }
 
 /* Colour themes. The one in use is chosen by data-theme in index.html */
